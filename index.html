@@ -54,6 +54,10 @@ header #hCode{color:var(--mute);font-weight:600}.code{font-family:Unbounded;font
 .tvhost #freeBox,.tvhost #chatBox form,.tvhost #bCopy,.tvhost #opts{display:none!important}
 .tvphone #bReplay,.tvphone .vol,.tvphone #clipBox,.tvphone #vin,.tvphone .bar{display:none!important}
 .tvphone .stage{grid-template-columns:1fr}
+.tvhost.hasboss #hostCfg>.panel,.boss #lobCode,.boss #ytBox{display:none!important}
+button.pl{width:100%;text-align:left;min-height:60px}button.pl .bx{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--mute);display:grid;place-items:center;font-weight:900;color:#111}
+button.pl.on{border-color:var(--y);background:#2a2508}button.pl.on .bx{background:var(--y);border-color:var(--y)}button.pl.on .tag{background:var(--y);color:#111}
+#bossMsg{border-color:var(--y);background:#1f1c08}
 </style>
 <section id="sHome">
   <div class="panel hide" id="tvPanel"><h2>Mode télé</h2><p class="note" style="margin-top:0">La télé affiche la partie et diffuse le son, tes potes jouent avec leur téléphone.</p><button class="pri" id="bTv">Créer une salle sur la télé</button></div>
@@ -148,15 +152,16 @@ header #hCode{color:var(--mute);font-weight:600}.code{font-family:Unbounded;font
  .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));max-height:360px}.tile{padding:6px 8px;gap:8px}.av{width:34px;height:34px;font-size:14px}}
 </style>
 <section id="sLobby" class="hide">
+  <div class="panel hide" id="bossMsg"><h2>C'est toi qui règles la partie</h2><p class="note" style="margin:0">Choisis un pré-réglage ou change ce que tu veux, puis lance. La télé suit en direct.</p></div>
   <div class="top2">
-    <div class="panel">
+    <div class="panel" id="lobCode">
       <h2>Code de la salle</h2>
       <div class="bigcode" id="lCode"></div>
       <p class="note">Envoie ce code à tes potes (WhatsApp, Discord…) pour qu'ils rejoignent la salle.</p>
       <button id="bCopy">Copier le code</button>
       <div id="tvJoin" class="hide"><img id="tvQr" alt="QR code pour rejoindre"><p>Sur ton téléphone, scanne le QR code<br>ou va sur <b id="tvUrl"></b><br>et tape le code ci-dessus.</p></div>
     </div>
-    <div class="panel"><h2>Joueurs (<span id="lCount">0</span>)</h2><div id="lPlayers"></div></div>
+    <div class="panel"><h2>Joueurs (<span id="lCount">0</span>)</h2><div id="lPlayers"></div><p class="note hide" id="tvPick" style="margin:8px 0 0"></p></div>
   </div>
 
   <div class="panel hide" id="waitPanel"><h2>C'est bon, t'es dedans</h2><p class="note" style="margin:0" id="waitTxt">On attend que l'hôte lance la partie.</p><p id="cfgSum" style="margin:10px 0 0;font-weight:600"></p></div>
@@ -572,7 +577,8 @@ const DEF={mem:"oui",ver:"orig",clip:"non",n:15,gap:9,d:5,pos:"hasard",replay:"o
 let cfg={...DEF};
 let total=0,phase="lobby",round=0,cur=null,deck=[],di=0,pending=null,found={},firstA=null,firstT=null,rTimer=0,hTimer=0,rStart=0,decoys=[],loadingPool=false,G={...DEF};
 try{const s=JSON.parse(localStorage.getItem("btrapOnline")||"{}");if(s.name)$("name").value=s.name;if(s.cfg)Object.assign(cfg,s.cfg)}catch(e){}
-const save=()=>{try{localStorage.setItem("btrapOnline",JSON.stringify({name:$("name").value.trim(),cfg}))}catch(e){}};
+let bossMe=false,bossId="",ownCfg=null;   // bossMe : ce téléphone règle la partie ; bossId (télé) : le joueur coché
+const save=()=>{if(bossMe){hostSend({t:"setcfg",cfg});return}try{localStorage.setItem("btrapOnline",JSON.stringify({name:$("name").value.trim(),cfg}))}catch(e){}};
 
 
 /* ---------- déblocage audio (au premier clic) ---------- */
@@ -593,6 +599,7 @@ const errTxt=e=>({nolib:"Impossible de charger PeerJS : vérifie ta connexion.",
 function getName(){const n=$("name").value.trim();if(!n){$("homeMsg").textContent="Mets ton blase d'abord.";$("name").focus();return""}save();return n.slice(0,16)}
 
 /* ---------- mode télé : la télé est l'hôte et l'écran, sans jouer ; les téléphones jouent sans le son ---------- */
+const hostSend=m=>{try{hostConn.send(m)}catch(e){}};
 const TVUA=/TSKTV/.test(navigator.userAgent);
 const JOIN_URL="https://tsukilaaa.github.io/blindtest/",JOIN_SHORT="is.gd/blindtsk";
 let tvMode=false,tvPhone=false;
@@ -612,7 +619,7 @@ async function createRoom(n,tv){
   peer.on("connection",c=>{
     c.on("open",()=>{conns[c.peer]=c});
     c.on("data",d=>hostIn(c.peer,d));
-    c.on("close",()=>{delete conns[c.peer];const p=players.find(p=>p.id===c.peer);players=players.filter(p=>p.id!==c.peer);
+    c.on("close",()=>{delete conns[c.peer];const p=players.find(p=>p.id===c.peer);players=players.filter(p=>p.id!==c.peer);if(bossId===c.peer)setBoss("");
       if(p)bc({t:"feed",k:"sys",txt:p.name+" est parti"});bcPlayers()});
   });
   peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
@@ -631,12 +638,39 @@ $("fJoin").onsubmit=async e=>{
 };
 function enterLobby(){
   $("homeMsg").textContent="";$("lCode").textContent=code;$("hCodeV").textContent=code;$("hCode").classList.remove("hide");
-  $("hostCfg").classList.toggle("hide",!isHost);$("waitPanel").classList.toggle("hide",isHost);show("sLobby");
+  bossUI();show("sLobby");
   $("tvJoin").classList.toggle("hide",!tvMode);
   if(tvMode){$("tvUrl").textContent=JOIN_SHORT;
     $("tvQr").src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data="+encodeURIComponent(JOIN_URL+"?code="+code)}
 }
 $("bCopy").onclick=()=>{navigator.clipboard.writeText(code).then(()=>$("bCopy").textContent="Copié !").catch(()=>{})};
+
+/* ---------- réglages sur le téléphone d'un joueur, coché sur la télé ---------- */
+function bossUI(){const can=isHost||bossMe;
+  $("hostCfg").classList.toggle("hide",!can);$("waitPanel").classList.toggle("hide",can);$("bossMsg").classList.toggle("hide",!bossMe);
+  document.body.classList.toggle("boss",bossMe);document.body.classList.toggle("hasboss",!!bossId);
+  const p=players.find(p=>p.id===bossId);$("tvPick").classList.toggle("hide",!tvMode);
+  $("tvPick").textContent=p?`${p.name} a les réglages sur son téléphone. Décoche pour les reprendre sur la télé.`:"Coche un joueur pour qu'il règle la partie sur son téléphone."}
+function setBoss(id){if(bossId)to(bossId,{t:"boss",on:false});bossId=players.some(p=>p.id===id)?id:"";
+  if(bossId)to(bossId,{t:"boss",on:true,cfg,noclip:location.protocol==="file:"});
+  bossUI();drawPlayers(plist());if(phase==="end")$("endNote").textContent=endTxt()}
+$("lPlayers").onclick=e=>{const b=e.target.closest("[data-boss]");if(b&&isHost&&tvMode)setBoss(b.dataset.boss===bossId?"":b.dataset.boss)};
+const endTxt=()=>isHost||bossMe?"Les joueurs restent dans la salle, avec le même code.":"L'hôte peut relancer une partie ou changer les réglages.";
+// ce qui arrive par le réseau est vérifié avant d'être utilisé
+function cleanCfg(c){c=c&&typeof c==="object"?c:{};
+  const strs=(l,max)=>(Array.isArray(l)?l:[]).filter(x=>typeof x==="string"&&x.trim()).map(x=>x.slice(0,30)).slice(0,max);
+  const cats=l=>strs(l,20).filter(k=>CATS.some(x=>x[0]===k));
+  const sets=s=>{const o={};for(const k in OPTS)o[k]=s&&OPTS[k].some(x=>x[0]===s[k])?s[k]:DEF[k];return o};
+  return{...sets(c),custom:strs(c.custom,200),cats:cats(c.cats),pick:strs(c.pick,600),excl:strs(c.excl,600),mig:2,
+    presets:(Array.isArray(c.presets)?c.presets:[]).slice(0,12).filter(p=>p&&typeof p==="object").map(p=>{const a=artsOf(p);
+      return{name:String(p.name||"").slice(0,24),desc:String(p.desc||"").slice(0,200),s:sets(p.s),...(a?{arts:{cats:cats(a.cats),pick:strs(a.pick,600),excl:strs(a.excl,600)}}:{})}})}}
+function useCfg(c){cfg=c;ARTS=[...A.map(x=>x[0]),...cfg.custom.filter(c=>!A.some(x=>norm(x[0])===norm(c)))];
+  cfg.pick=cfg.pick.filter(a=>ARTS.includes(a));cfg.excl=cfg.excl.filter(a=>ARTS.includes(a));drawSets();drawArts()}
+function applyBoss(m){
+  if(m.on){if(!bossMe)ownCfg=cfg;bossMe=true;useCfg(cleanCfg(m.cfg));$("bForget").textContent="Oublier les sons passés";$("bForget").disabled=false;
+    if(m.noclip)$("clipNote").textContent="Les clips ne passent pas encore en mode télé";scrollTo(0,0)}
+  else if(bossMe){bossMe=false;useCfg(ownCfg);drawMem()}
+  bossUI();["bAgain","bNewCfg"].forEach(i=>$(i).classList.toggle("hide",!(isHost||bossMe)));$("endNote").textContent=endTxt()}
 
 /* ---------- réglages (hôte) ---------- */
 const OPTS={
@@ -840,7 +874,7 @@ function remember(t){played[memKey(t)]=Date.now();const ks=Object.keys(played);
   if(ks.length>1500)ks.sort((a,b)=>played[a]-played[b]).slice(0,ks.length-1500).forEach(k=>delete played[k]);
   try{localStorage.setItem("btrapPlayed",JSON.stringify(played))}catch(e){}drawMem()}
 function drawMem(){const n=Object.keys(played).length;$("bForget").textContent=n?`Oublier les ${n} son${n>1?"s":""} passé${n>1?"s":""}`:"Aucun son en mémoire";$("bForget").disabled=!n}
-$("bForget").onclick=()=>{played={};try{localStorage.removeItem("btrapPlayed")}catch(e){}drawMem()};
+$("bForget").onclick=()=>{if(bossMe){hostSend({t:"forget"});$("bForget").textContent="C'est oublié";$("bForget").disabled=true;return}played={};try{localStorage.removeItem("btrapPlayed")}catch(e){}drawMem()};
 drawMem();
 const VKW={instru:/instru|karaok|beat|backing/i};
 const VQ={instru:["instrumental","karaoke"]};
@@ -924,8 +958,10 @@ async function artistTracks(name){
   for(const t of T.filter(t=>t[0]===name))if(!seen.has(norm(t[1]))){seen.add(norm(t[1]));list.push({t,lazy:true})}
   cache[name]={at:Date.now(),list};return list}
 
-$("bStart").onclick=startGame;$("bAgain").onclick=()=>{if(isHost)startGame()};
-$("bNewCfg").onclick=()=>{if(!isHost)return;clearTimeout(rTimer);clearTimeout(hTimer);phase="lobby";resetScores();bcPlayers();bc({t:"lobby"});drawSum()};
+const launch=()=>{if(isHost)startGame();else if(bossMe){$("bStart").disabled=true;hostSend({t:"start"})}};
+$("bStart").onclick=launch;$("bAgain").onclick=launch;
+$("bNewCfg").onclick=()=>{if(bossMe)hostSend({t:"newcfg"});else newCfg()};
+function newCfg(){if(!isHost)return;clearTimeout(rTimer);clearTimeout(hTimer);phase="lobby";resetScores();bcPlayers();bc({t:"lobby"});drawSum()}
 // hors rap, on garde les titres les plus écoutés de l'artiste (liste triée par popularité), sauf si on joue avec peu d'artistes
 const hits=(a,n)=>n<10||!BASE.includes(eraOf(a))?999:eraOf(a)==="v"?6:12;
 // au plus 60 artistes chargés par partie (limite de Deezer), répartis entre les styles
@@ -938,7 +974,7 @@ async function startGame(){
   loadingPool=true;resetScores();
   const btn=$("bStart"),pool={};let done=0;G={...cfg,multi:arts.length>=4,tv:tvMode};
   btn.disabled=true;bc({t:"feed",k:"sys",txt:"L'hôte prépare les sons…"});
-  const q=arts.slice(),prog=()=>{btn.textContent=`Chargement… ${done}/${arts.length}`;$("bAgain").textContent=btn.textContent};prog();
+  const q=arts.slice(),prog=()=>{btn.textContent=`Chargement… ${done}/${arts.length}`;$("bAgain").textContent=btn.textContent;if(bossId)to(bossId,{t:"prog",txt:btn.textContent})};prog();
   await Promise.all(Array.from({length:6},async()=>{while(q.length){const a=q.shift();pool[a]=(await artistTracks(a)).slice(0,hits(a,arts.length));done++;prog()}}));
   // chaque liste est mélangée ; avec la mémoire, les sons déjà passés partent au fond (les plus récents en dernier)
   const age=x=>G.mem==="oui"&&played[memKey(x.t)]?-played[memKey(x.t)]:Infinity;
@@ -950,7 +986,7 @@ async function startGame(){
     const other=av.filter(l=>l[l.length-1].t[0]!==lastA);if(other.length)av=other;
     const it=av[Math.random()*av.length|0].pop();lastA=it.t[0];deck.push(it)}
   decoys=Object.values(pool).flat().map(x=>x.t);
-  btn.textContent="Lancer la partie";$("bAgain").textContent="Rejouer avec les mêmes réglages";loadingPool=false;drawSum();
+  btn.textContent="Lancer la partie";$("bAgain").textContent="Rejouer avec les mêmes réglages";loadingPool=false;drawSum();if(bossId)to(bossId,{t:"prog",txt:"",err:deck.length?"":"Aucun son trouvé, change les réglages."});
   if(!deck.length){bc({t:"feed",k:"sys",txt:"Aucun son trouvé, vérifie la connexion."});return}
   total=Math.min(G.n,deck.length);di=0;round=0;pending=nextTrack();
   bcPlayers();bc({t:"feed",k:"sys",txt:`C'est parti ! ${arts.length} artiste${arts.length>1?"s":""}, ${deck.length} sons possibles`});startRound();
@@ -1027,6 +1063,11 @@ function hostIn(id,m){
   if(m.t==="hello"){if(!players.some(p=>p.id===id))players.push({id,name:String(m.name||"Anonyme").slice(0,16),pts:0,streak:0,best:0,good:0,last:0,move:0,times:[]});
     bc({t:"feed",k:"sys",txt:String(m.name).slice(0,16)+" a rejoint la salle"});bcPlayers();
     to(id,{t:"state",phase,code});if(phase==="lobby"){const s=cfgText();to(id,{t:"cfg",txt:`${s.who} · ${s.txt}`})}return}
+  if(id===bossId&&bossId){
+    if(m.t==="setcfg"){useCfg(cleanCfg(m.cfg));save();return}
+    if(m.t==="start"){if(phase==="lobby"||phase==="end")startGame();return}
+    if(m.t==="newcfg"){if(phase==="end")newCfg();return}
+    if(m.t==="forget"){$("bForget").onclick();return}}
   const p=players.find(p=>p.id===id);if(!p||phase!=="play")return;
   const f=found[id]||(found[id]={a:0,t:0});
   if(m.t==="pick"&&cur.ok>=0){
@@ -1112,7 +1153,9 @@ function drawLive(){
 function drawPlayers(list){
   const sorted=[...list].sort((a,b)=>b.pts-a.pts);
   $("lCount").textContent=list.length;
-  $("lPlayers").innerHTML=list.map(p=>`<div class="pl"><b>${esc(p.name)}</b>${p.id==="host"?'<span class="tag">Hôte</span>':""}${p.id===me?'<span class="tag">Toi</span>':""}</div>`).join("");
+  const fb=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.boss:"";
+  $("lPlayers").innerHTML=isHost&&tvMode?list.map(p=>`<button type="button" class="pl ${p.id===bossId?"on":""}" data-boss="${esc(p.id)}" aria-pressed="${p.id===bossId}"><span class="bx">${p.id===bossId?"✓":""}</span><b>${esc(p.name)}</b>${p.id===bossId?'<span class="tag">Règle la partie</span>':""}</button>`).join(""):list.map(p=>`<div class="pl"><b>${esc(p.name)}</b>${p.id==="host"?'<span class="tag">Hôte</span>':""}${p.id===me?'<span class="tag">Toi</span>':""}</div>`).join("");
+  if(fb){const b=[...$("lPlayers").children].find(x=>x.dataset.boss===fb);if(b)b.focus()}
   const showGain=gphase==="reveal";
   $("board").innerHTML=sorted.map((p,i)=>{const mv=p.move|0,g=p.last|0;
     return`<div class="pl ${p.id===me?"me":""}"><span class="rk">${i+1}</span><span class="nm"><b>${esc(p.name)}${showGain&&mv?`<span class="mv ${mv>0?"up":"dn"}">${mv>0?"▲":"▼"}${Math.abs(mv)}</span>`:""}</b>${showGain&&g?`<small class="${g<0?"neg":""}">${g<0?"−":"+"}${fmt(g)}</small>`:""}</span>${(p.streak|0)>=2?`<span class="st">×${p.streak}</span>`:""}<span class="pts">${fmt(Number(p.pts)|0)}</span></div>`}).join("");
@@ -1133,6 +1176,8 @@ function drawMine(f){$("mA").classList.toggle("hide",f==="tit");$("mT").classLis
 function apply(m){
   switch(m.t){
   case"players":drawPlayers(m.list);break;
+  case"boss":applyBoss(m);break;
+  case"prog":$("bStart").textContent=m.txt||"Lancer la partie";$("bAgain").textContent=m.txt||"Rejouer avec les mêmes réglages";$("bStart").disabled=!!m.txt||!getArts().length;if(m.err)$("sum").textContent=m.err;break;
   case"cfg":$("cfgSum").textContent="Réglages : "+m.txt;break;
   case"state":if(m.phase!=="lobby"){show("sGame");$("stat").textContent="Tu joues au prochain son";feed({k:"sys",txt:"Partie en cours : tu entres au prochain son."})}break;
   case"feed":feed(m);break;
@@ -1186,8 +1231,8 @@ function apply(m){
     const r=[...m.list].sort((a,b)=>b.pts-a.pts),top=r.filter(p=>p.pts===r[0].pts);
     $("winner").textContent=r.length===1?`${r[0].pts} points`:top.length>1?"Égalité en tête !":`${r[0].name} gagne`;
     $("podium").innerHTML=r.map((p,i)=>`<div class="pd"><span class="n">${i+1}</span><b>${esc(p.name)}<span class="sx">${p.good|0} bonne${(p.good|0)>1?"s":""} réponse${(p.good|0)>1?"s":""} · meilleure série ${p.best|0}${p.avg?` · ${String(p.avg).replace(".",",")} s en moyenne`:""}</span></b><span class="pts">${fmt(Number(p.pts)|0)}</span></div>`).join("");
-    $("bAgain").classList.toggle("hide",!isHost);$("bNewCfg").classList.toggle("hide",!isHost);
-    $("endNote").textContent=isHost?"Les joueurs restent dans la salle, avec le même code.":"L'hôte peut relancer une partie ou changer les réglages.";break;
+    $("bAgain").classList.toggle("hide",!(isHost||bossMe));$("bNewCfg").classList.toggle("hide",!(isHost||bossMe));
+    $("endNote").textContent=endTxt();break;
   }
 }
 $("fGuess").onsubmit=e=>{e.preventDefault();const v=$("guess").value.trim();if(!v)return;$("guess").value="";sendGuess(v)};
