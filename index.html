@@ -926,6 +926,8 @@ async function artistTracks(name){
 
 $("bStart").onclick=startGame;$("bAgain").onclick=()=>{if(isHost)startGame()};
 $("bNewCfg").onclick=()=>{if(!isHost)return;clearTimeout(rTimer);clearTimeout(hTimer);phase="lobby";resetScores();bcPlayers();bc({t:"lobby"});drawSum()};
+// hors rap, on garde les titres les plus écoutés de l'artiste (liste triée par popularité), sauf si on joue avec peu d'artistes
+const hits=(a,n)=>n<10||!BASE.includes(eraOf(a))?999:eraOf(a)==="v"?6:12;
 // au plus 60 artistes chargés par partie (limite de Deezer), répartis entre les styles
 function sample(l,max){if(l.length<=max)return l;const by={};for(const a of shuf(l))(by[eraOf(a)]=by[eraOf(a)]||[]).push(a);
   const g=Object.values(by),out=[];while(out.length<max)for(const x of g)if(x.length&&out.length<max)out.push(x.pop());return out}
@@ -937,7 +939,7 @@ async function startGame(){
   const btn=$("bStart"),pool={};let done=0;G={...cfg,multi:arts.length>=4,tv:tvMode};
   btn.disabled=true;bc({t:"feed",k:"sys",txt:"L'hôte prépare les sons…"});
   const q=arts.slice(),prog=()=>{btn.textContent=`Chargement… ${done}/${arts.length}`;$("bAgain").textContent=btn.textContent};prog();
-  await Promise.all(Array.from({length:6},async()=>{while(q.length){const a=q.shift();pool[a]=await artistTracks(a);done++;prog()}}));
+  await Promise.all(Array.from({length:6},async()=>{while(q.length){const a=q.shift();pool[a]=(await artistTracks(a)).slice(0,hits(a,arts.length));done++;prog()}}));
   // chaque liste est mélangée ; avec la mémoire, les sons déjà passés partent au fond (les plus récents en dernier)
   const age=x=>G.mem==="oui"&&played[memKey(x.t)]?-played[memKey(x.t)]:Infinity;
   const byA=Object.values(pool).map(l=>l.slice().sort(()=>Math.random()-.5).sort((a,b)=>age(a)-age(b))).filter(l=>l.length);
