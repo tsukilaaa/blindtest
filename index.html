@@ -651,7 +651,7 @@ $("bCopy").onclick=()=>{navigator.clipboard.writeText(code).then(()=>$("bCopy").
 function bossUI(){const can=isHost||bossMe;
   $("hostCfg").classList.toggle("hide",!can);$("waitPanel").classList.toggle("hide",can);$("bossMsg").classList.toggle("hide",!bossMe);
   document.body.classList.toggle("boss",bossMe);document.body.classList.toggle("hasboss",!!bossId);
-  const p=players.find(p=>p.id===bossId);$("tvPick").classList.toggle("hide",!tvMode);$("tvSum").classList.toggle("hide",!bossId);
+  const p=players.find(p=>p.id===bossId);$("tvPick").classList.toggle("hide",!tvMode);$("tvSum").classList.toggle("hide",!bossId);if(bossId){const s=cfgText();$("tvSum").textContent=`${s.who} · ${s.txt}`}
   $("tvPick").textContent=p?`${p.name} a les réglages sur son téléphone. Décoche pour les reprendre sur la télé.`:"Coche un joueur pour qu'il règle la partie sur son téléphone."}
 function setBoss(id){if(bossId)to(bossId,{t:"boss",on:false});bossId=players.some(p=>p.id===id)?id:"";
   if(bossId)to(bossId,{t:"boss",on:true,cfg,noclip:location.protocol==="file:"});
