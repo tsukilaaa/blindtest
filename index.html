@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Blind test rap FR en ligne</title>
+<title>Blind Test by TSK</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -39,7 +39,7 @@ header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
 header h1{font-size:clamp(26px,5.6vw,46px);color:var(--y)}
 header #hCode{color:var(--mute);font-weight:600}.code{font-family:Unbounded;font-weight:800;font-size:22px;background:var(--y);color:#111;border-radius:10px;padding:2px 12px;letter-spacing:3px}
 </style>
-<header><h1>Blind test rap FR</h1><span id="hCode" class="hide">Salle <span class="code" id="hCodeV"></span></span></header>
+<header><h1>Blind Test by TSK</h1><span id="hCode" class="hide">Salle <span class="code" id="hCodeV"></span></span></header>
 
 <!-- ACCUEIL -->
 <style>
@@ -216,7 +216,7 @@ header #hCode{color:var(--mute);font-weight:600}.code{font-family:Unbounded;font
       <input id="aSearch" placeholder="Chercher un artiste…" autocomplete="off">
       <div class="flt">
         <button type="button" id="bFlt" aria-haspopup="true" aria-expanded="false">Filtre</button>
-        <div class="fmenu hide" id="aTab" role="menu"><span class="fh">Afficher dans la liste</span><button type="button" role="menuitemradio" data-v="all">Tous les artistes</button><button type="button" role="menuitemradio" data-v="c">Classiques</button><button type="button" role="menuitemradio" data-v="n">Nouvelle école</button><button type="button" role="menuitemradio" data-v="v">Variété 80s</button><button type="button" role="menuitemradio" data-v="u">Ajoutés par toi</button><button type="button" role="menuitemradio" data-v="in">Dans la partie</button><button type="button" role="menuitemradio" data-v="out">Pas dans la partie</button></div>
+        <div class="fmenu hide" id="aTab" role="menu"><span class="fh">Afficher dans la liste</span><button type="button" role="menuitemradio" data-v="all">Tous les artistes</button><button type="button" role="menuitemradio" data-v="p">Chanson & pop FR</button><button type="button" role="menuitemradio" data-v="i">Tubes internationaux</button><button type="button" role="menuitemradio" data-v="k">Rock</button><button type="button" role="menuitemradio" data-v="e">Électro & dance</button><button type="button" role="menuitemradio" data-v="c">Rap classique</button><button type="button" role="menuitemradio" data-v="n">Rap nouvelle école</button><button type="button" role="menuitemradio" data-v="v">Variété 80s</button><button type="button" role="menuitemradio" data-v="u">Ajoutés par toi</button><button type="button" role="menuitemradio" data-v="in">Dans la partie</button><button type="button" role="menuitemradio" data-v="out">Pas dans la partie</button></div>
       </div>
     </div>
     <div class="az" id="az"></div>
@@ -546,6 +546,14 @@ const A=[
 ["Patrick Bruel","v",["Bruel"],[]],
 ["Philippe Cataldo","v",[],[]]
 ];
+// autres styles : [catégorie, artistes] ; "Nom|surnom" = autre réponse acceptée. Sons chargés depuis Deezer.
+const MORE=[
+["p","Stromae;Angèle;Clara Luciani;Juliette Armanet;Vianney;Kendji Girac|Kendji;Slimane;Vitaa;Amel Bent;Louane;Indila;Zaz;Christophe Maé;Julien Doré;Calogero;Grand Corps Malade;Aya Nakamura|Aya;Dadju;Tayc;Santa;Zaho de Sagazan;Pierre de Maere;Jenifer;Nolwenn Leroy|Nolwenn;M. Pokora|Matt Pokora|Pokora;Shy'm;Tal;Kyo;Superbus;BB Brunes;Bénabar;Corneille;Céline Dion;Garou;Lara Fabian;Hoshi;Pomme;Eddy de Pretto;Claudio Capéo;Boulevard des Airs;Tryo;Christine and the Queens|Christine"],
+["i","Michael Jackson;Madonna;ABBA;Britney Spears;Rihanna;Beyoncé;Lady Gaga;Katy Perry;Bruno Mars;Ed Sheeran;Adele;Taylor Swift;Justin Bieber;Justin Timberlake;The Weeknd|Weeknd;Dua Lipa;Billie Eilish;Ariana Grande;Shakira;Maroon 5;The Black Eyed Peas|Black Eyed Peas;Sia;Miley Cyrus;Harry Styles;Coldplay;OneRepublic;P!nk|Pink;Whitney Houston;Elton John;Stevie Wonder;Bee Gees;George Michael;Cyndi Lauper;Spice Girls;Backstreet Boys;Amy Winehouse;Mika;Alicia Keys;Sabrina Carpenter;Olivia Rodrigo"],
+["k","Queen;The Beatles|Beatles;The Rolling Stones|Rolling Stones;AC/DC;Nirvana;U2;The Police|Police;Dire Straits;Guns N' Roses|Guns and Roses;Metallica;Red Hot Chili Peppers|RHCP;Muse;Linkin Park;Green Day;Oasis;Radiohead;Arctic Monkeys;The White Stripes|White Stripes;Imagine Dragons;Bon Jovi;Aerosmith;Scorpions;The Cranberries|Cranberries;Blur;Gorillaz;Depeche Mode;The Cure|Cure;David Bowie|Bowie;Eagles;Placebo;System of a Down|SOAD;Noir Désir"],
+["e","Daft Punk;David Guetta|Guetta;Avicii;Calvin Harris;Martin Solveig;Bob Sinclar;Justice;Kavinsky;M83;Swedish House Mafia;Martin Garrix;Major Lazer;DJ Snake;Kungs;Ofenbach;Feder;Petit Biscuit;Robin Schulz;Kygo;Tiësto|Tiesto;Eiffel 65;Gigi D'Agostino;Cascada;Fatboy Slim;Moby;The Chemical Brothers|Chemical Brothers;The Prodigy|Prodigy;Cassius;Modjo;Mr. Oizo;Clean Bandit;The Chainsmokers|Chainsmokers"]
+];
+for(const [e,l] of MORE)for(const x of l.split(";")){const [n,...al]=x.split("|");A.push([n,e,al,[]])}
 // T : [artiste, titre, époque, surnoms artiste, autres titres]
 const T=A.flatMap(([a,e,al,s])=>s.map(x=>Array.isArray(x)?[a,x[0],e,al,x.slice(1)]:[a,x,e,al]));
 let ARTS=A.map(x=>x[0]);
@@ -586,7 +594,7 @@ function getName(){const n=$("name").value.trim();if(!n){$("homeMsg").textConten
 
 /* ---------- mode télé : la télé est l'hôte et l'écran, sans jouer ; les téléphones jouent sans le son ---------- */
 const TVUA=/TSKTV/.test(navigator.userAgent);
-const JOIN_URL="https://tsukilaaa.github.io/blindtest/",JOIN_SHORT="is.gd/blindrap";
+const JOIN_URL="https://tsukilaaa.github.io/blindtest/",JOIN_SHORT="is.gd/blindtsk";
 let tvMode=false,tvPhone=false;
 if(TVUA)$("tvPanel").classList.remove("hide");
 try{const qc=new URLSearchParams(location.search).get("code");if(qc){$("joinCode").value=qc.toUpperCase().slice(0,4);$("name").focus()}}catch(e){}
@@ -667,17 +675,20 @@ document.querySelectorAll("#hostCfg .seg[data-k]").forEach(el=>el.onclick=e=>{co
 // sélection = (catégories cochées − artistes retirés) + artistes ajoutés un par un
 if(!Array.isArray(cfg.custom))cfg.custom=[];
 ARTS=[...A.map(x=>x[0]),...cfg.custom.filter(c=>!A.some(x=>norm(x[0])===norm(c)))];
-const CATS=[["c","Classiques"],["n","Nouvelle école"],["v","Variété 80s"],["u","Ajoutés par toi"]];
-if(!Array.isArray(cfg.cats)){cfg.cats=cfg.amode==="pick"?[]:["c","n"]}   // ancienne version : « Tout le rap » / « Ma sélection »
+const CATS=[["p","Chanson & pop FR"],["v","Variété 80s"],["i","Tubes internationaux"],["k","Rock"],["e","Électro & dance"],["c","Rap classique"],["n","Rap nouvelle école"],["u","Ajoutés par toi"]];
+const BASE=["p","v","i","k","e"],RAPC=["c","n"];   // mode de base : tous styles ; le rap est une option
+if(!Array.isArray(cfg.cats)){cfg.cats=cfg.amode==="pick"?[]:BASE.slice()}
 if(!Array.isArray(cfg.pick))cfg.pick=[];
 if(!Array.isArray(cfg.excl))cfg.excl=[];
 cfg.pick=cfg.pick.filter(a=>ARTS.includes(a));cfg.excl=cfg.excl.filter(a=>ARTS.includes(a));delete cfg.amode;
+// une seule fois : l'ancien réglage d'origine (tout le rap) passe au nouveau mode de base
+if(cfg.mig!==2){if(cfg.cats.length===2&&RAPC.every(c=>cfg.cats.includes(c))&&!cfg.pick.length&&!cfg.excl.length)cfg.cats=BASE.slice();cfg.mig=2;save()}
 let aTab="all";
 const eraOf=a=>{const x=A.find(x=>x[0]===a);return x?x[1]:"u"};
 const inCat=a=>cfg.cats.includes(eraOf(a))&&!cfg.excl.includes(a);
 const isIn=a=>inCat(a)||cfg.pick.includes(a);
 const getArts=()=>ARTS.filter(isIn);
-const ERA={c:"Classique",n:"Nouvelle école",v:"Variété 80s",u:"Ajouté par toi"};
+const ERA={p:"Chanson & pop FR",i:"International",k:"Rock",e:"Électro & dance",c:"Rap classique",n:"Rap nouvelle école",v:"Variété 80s",u:"Ajouté par toi"};
 const hueOf=a=>{const n=[...a].reduce((s,c)=>(s*31+c.charCodeAt(0))%360,7);return`linear-gradient(135deg,hsl(${n} 90% 62%),hsl(${(n+50)%360} 85% 45%))`};
 const initials=a=>{const w=a.replace(/[^\p{L}\p{N} ]/gu," ").trim().split(/\s+/);return(w.length>1?w[0][0]+w[1][0]:a.slice(0,2)).toUpperCase()};
 const letterOf=a=>{const c=norm(a)[0]||"#";return /[a-z]/.test(c)?c.toUpperCase():"#"};
@@ -738,15 +749,17 @@ try{localStorage.removeItem("btrapCovers")}catch(e){}
 
 /* ---------- pré-réglages ---------- */
 const SKEYS=Object.keys(DEF);
-const CLASSICS=A.filter(x=>x[1]==="c").map(x=>x[0]),NEWS=A.filter(x=>x[1]==="n").map(x=>x[0]),V80=A.filter(x=>x[1]==="v").map(x=>x[0]);
 const BUILTIN=[
-  {name:"Classique",desc:"15 sons de 5 s, 4 propositions, artiste + titre",s:{...DEF},arts:{cats:["c","n"]}},
+  {name:"Tous styles",desc:"Pop, variété, rock, électro : 15 sons de 5 s, 4 propositions",s:{...DEF},arts:{cats:BASE}},
+  {name:"Spécial rap",desc:"Que du rap français, des classiques à aujourd'hui",s:{...DEF},arts:{cats:RAPC}},
+  {name:"Pop française",desc:"Stromae, Angèle, Vianney, Aya Nakamura…",s:{...DEF},arts:{cats:["p"]}},
+  {name:"International",desc:"Michael Jackson, Rihanna, Queen, Daft Punk…",s:{...DEF},arts:{cats:["i","k","e"]}},
   {name:"Soirée chill",desc:"Extraits de 8 s, indice à mi-temps, on prend son temps",s:{...DEF,d:8,t:40,hint:"oui",gap:15}},
   {name:"Mode flash",desc:"1 seconde d'extrait, trouve juste l'artiste, 10 s pour répondre",s:{...DEF,n:20,d:1,f:"art",t:10,gap:5}},
   {name:"Expert",desc:"Réponse libre, 3 s, pas de réécoute, malus et dernier son ×2",s:{...DEF,n:20,d:3,m:"libre",t:15,replay:"non",dbl:"oui"}},
   {name:"Vrai fan",desc:"Trouve le titre parmi 6 sons du même artiste, malus si faux",s:{...DEF,f:"tit",k:6,malus:"oui"}},
-  {name:"Old school",desc:"Que des classiques d'avant 2010",s:{...DEF},arts:{cats:["c"]}},
-  {name:"Nouvelle école",desc:"Que les sons des années 2010 à aujourd'hui",s:{...DEF},arts:{cats:["n"]}},
+  {name:"Rap old school",desc:"Que des classiques du rap d'avant 2010",s:{...DEF},arts:{cats:["c"]}},
+  {name:"Rap nouvelle école",desc:"Que le rap des années 2010 à aujourd'hui",s:{...DEF},arts:{cats:["n"]}},
   {name:"Années 80",desc:"Variété française : Goldman, Indochine, Balavoine, Mylène Farmer…",s:{...DEF,d:8},arts:{cats:["v"]}},
   {name:"Marathon",desc:"50 sons, 4 propositions, dernier son ×2",s:{...DEF,n:50,gap:5,dbl:"oui"}},
   {name:"Spécial instrus",desc:"Que des instrus, extraits de 10 s, indice à mi-temps",s:{...DEF,ver:"instru",d:10,t:40,hint:"oui"}},
@@ -767,7 +780,7 @@ $("presets").onclick=e=>{
   const d=e.target.closest("[data-del]");if(d){cfg.presets.splice(+d.dataset.del,1);save();drawPresets();return}
   const b=e.target.closest(".pre");if(!b)return;const id=b.dataset.p,p=id[0]==="b"?BUILTIN[+id.slice(1)]:cfg.presets[+id.slice(1)];if(!p)return;
   for(const k of SKEYS)if(k in p.s)cfg[k]=OPTS[k]&&!OPTS[k].some(o=>o[0]===p.s[k])?DEF[k]:p.s[k];
-  const s=artsOf(p);if(s){cfg.cats=s.cats.slice();cfg.pick=s.pick.slice();cfg.excl=s.excl.slice();if(!getArts().length)cfg.cats=["c","n"]}
+  const s=artsOf(p);if(s){cfg.cats=s.cats.slice();cfg.pick=s.pick.slice();cfg.excl=s.excl.slice();if(!getArts().length)cfg.cats=BASE.slice()}
   save();drawSets();drawArts()};
 $("fPreset").onsubmit=e=>{e.preventDefault();const n=$("pName").value.trim().slice(0,24);if(!n)return;
   const s={};for(const k of SKEYS)s[k]=cfg[k];
@@ -780,7 +793,7 @@ $("fPreset").onsubmit=e=>{e.preventDefault();const n=$("pName").value.trim().sli
 
 /* ---------- résumé ---------- */
 function selLabel(){const arts=getArts();if(!arts.length)return"aucun artiste";
-  const cs=CATS.filter(([k])=>cfg.cats.includes(k)).map(c=>c[1]),ex=cfg.pick.filter(a=>!inCat(a)).length,out=cfg.excl.filter(a=>cfg.cats.includes(eraOf(a))).length;
+  const all=BASE.every(k=>cfg.cats.includes(k)),cs=[...(all?["Tous styles"]:[]),...CATS.filter(([k])=>cfg.cats.includes(k)&&!(all&&BASE.includes(k))).map(c=>c[1])],ex=cfg.pick.filter(a=>!inCat(a)).length,out=cfg.excl.filter(a=>cfg.cats.includes(eraOf(a))).length;
   if(!cs.length)return`${arts.length} artiste${arts.length>1?"s":""} : ${arts.slice(0,3).join(", ")}${arts.length>3?"…":""}`;
   return`${cs.join(" + ")}${ex?` + ${ex} artiste${ex>1?"s":""}`:""}${out?` (sans ${out})`:""} · ${arts.length} artistes`}
 function cfgText(){
@@ -881,7 +894,7 @@ async function findClip(t){
     const d=await r.json();const b=d.results&&d.results.bindings[0];id=b?b.yt.value:""}catch(e){}}
   if(!/^[\w-]{11}$/.test(id))id="";
   clipCache[k]=id;return id}
-const info=a=>A.find(x=>x[0]===a)||[a,"n",[]];
+const info=a=>A.find(x=>x[0]===a)||[a,"u",[]];
 const cleanT=s=>String(s).replace(/\s*[\(\[][^\)\]]*[\)\]]/g,"").replace(/\s+-\s+.*$/,"").trim();
 const BAD=/\b(instrumental|a ?cappella|remix|live|version|extended|skit|interlude)\b/i;
 const cache={};
@@ -913,8 +926,11 @@ async function artistTracks(name){
 
 $("bStart").onclick=startGame;$("bAgain").onclick=()=>{if(isHost)startGame()};
 $("bNewCfg").onclick=()=>{if(!isHost)return;clearTimeout(rTimer);clearTimeout(hTimer);phase="lobby";resetScores();bcPlayers();bc({t:"lobby"});drawSum()};
+// au plus 60 artistes chargés par partie (limite de Deezer), répartis entre les styles
+function sample(l,max){if(l.length<=max)return l;const by={};for(const a of shuf(l))(by[eraOf(a)]=by[eraOf(a)]||[]).push(a);
+  const g=Object.values(by),out=[];while(out.length<max)for(const x of g)if(x.length&&out.length<max)out.push(x.pop());return out}
 async function startGame(){
-  const arts=getArts();
+  const arts=sample(getArts(),60);
   if(!isHost||loadingPool||!arts.length)return;
   if(tvMode&&!players.length){bc({t:"feed",k:"sys",txt:"Il faut au moins un joueur sur téléphone."});$("sum").textContent="Attends qu'au moins un joueur rejoigne avec son téléphone.";return}
   loadingPool=true;resetScores();
