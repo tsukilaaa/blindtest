@@ -57,6 +57,8 @@ header #hCode{color:var(--mute);font-weight:600}.code{font-family:Unbounded;font
 .tvhost.hasboss #hostCfg>.panel,.boss #lobCode,.boss #ytBox{display:none!important}
 button.pl{width:100%;text-align:left;min-height:60px}button.pl .bx{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--mute);display:grid;place-items:center;font-weight:900;color:#111}
 button.pl.on{border-color:var(--y);background:#2a2508}button.pl.on .bx{background:var(--y);border-color:var(--y)}button.pl.on .tag{background:var(--y);color:#111}
+@media(max-width:600px){.boss .presets{grid-template-columns:1fr 1fr;gap:8px}.boss .pre{min-height:0;padding:10px 12px}.boss .pre b{font-size:14px}.boss .pre span{font-size:12px}}
+#tvSum{margin:14px 0 0;font-weight:600}
 #bossMsg{border-color:var(--y);background:#1f1c08}
 </style>
 <section id="sHome">
@@ -161,7 +163,7 @@ button.pl.on{border-color:var(--y);background:#2a2508}button.pl.on .bx{backgroun
       <button id="bCopy">Copier le code</button>
       <div id="tvJoin" class="hide"><img id="tvQr" alt="QR code pour rejoindre"><p>Sur ton téléphone, scanne le QR code<br>ou va sur <b id="tvUrl"></b><br>et tape le code ci-dessus.</p></div>
     </div>
-    <div class="panel"><h2>Joueurs (<span id="lCount">0</span>)</h2><div id="lPlayers"></div><p class="note hide" id="tvPick" style="margin:8px 0 0"></p></div>
+    <div class="panel"><h2>Joueurs (<span id="lCount">0</span>)</h2><div id="lPlayers"></div><p class="note hide" id="tvPick" style="margin:8px 0 0"></p><p id="tvSum" class="hide"></p></div>
   </div>
 
   <div class="panel hide" id="waitPanel"><h2>C'est bon, t'es dedans</h2><p class="note" style="margin:0" id="waitTxt">On attend que l'hôte lance la partie.</p><p id="cfgSum" style="margin:10px 0 0;font-weight:600"></p></div>
@@ -649,7 +651,7 @@ $("bCopy").onclick=()=>{navigator.clipboard.writeText(code).then(()=>$("bCopy").
 function bossUI(){const can=isHost||bossMe;
   $("hostCfg").classList.toggle("hide",!can);$("waitPanel").classList.toggle("hide",can);$("bossMsg").classList.toggle("hide",!bossMe);
   document.body.classList.toggle("boss",bossMe);document.body.classList.toggle("hasboss",!!bossId);
-  const p=players.find(p=>p.id===bossId);$("tvPick").classList.toggle("hide",!tvMode);
+  const p=players.find(p=>p.id===bossId);$("tvPick").classList.toggle("hide",!tvMode);$("tvSum").classList.toggle("hide",!bossId);
   $("tvPick").textContent=p?`${p.name} a les réglages sur son téléphone. Décoche pour les reprendre sur la télé.`:"Coche un joueur pour qu'il règle la partie sur son téléphone."}
 function setBoss(id){if(bossId)to(bossId,{t:"boss",on:false});bossId=players.some(p=>p.id===id)?id:"";
   if(bossId)to(bossId,{t:"boss",on:true,cfg,noclip:location.protocol==="file:"});
@@ -1178,7 +1180,7 @@ function apply(m){
   case"players":drawPlayers(m.list);break;
   case"boss":applyBoss(m);break;
   case"prog":$("bStart").textContent=m.txt||"Lancer la partie";$("bAgain").textContent=m.txt||"Rejouer avec les mêmes réglages";$("bStart").disabled=!!m.txt||!getArts().length;if(m.err)$("sum").textContent=m.err;break;
-  case"cfg":$("cfgSum").textContent="Réglages : "+m.txt;break;
+  case"cfg":$("cfgSum").textContent="Réglages : "+m.txt;$("tvSum").textContent=m.txt;break;
   case"state":if(m.phase!=="lobby"){show("sGame");$("stat").textContent="Tu joues au prochain son";feed({k:"sys",txt:"Partie en cours : tu entres au prochain son."})}break;
   case"feed":feed(m);break;
   case"live":live=m.st||{};drawLive();break;
