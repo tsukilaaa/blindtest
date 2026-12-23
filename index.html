@@ -864,7 +864,7 @@ const same=(art,tit,t)=>{const a=norm(art),b=norm(t[0]),x=norm(tit),y=norm(t[1])
 async function resolve(t){const q=encodeURIComponent(t[0]+" "+t[1]);
   try{const d=await jsonp(`https://api.deezer.com/search?q=${q}&limit=15&output=jsonp`);
     const h=(d.data||[]).find(x=>x.preview&&same(x.artist.name,x.title,t));
-    if(h)return{src:h.preview,cover:h.album.cover_medium,link:h.link,t}}catch(e){}
+    if(h)return{id:h.id,src:h.preview,cover:h.album.cover_medium,link:h.link,t}}catch(e){}
   try{const d=await jsonp(`https://itunes.apple.com/search?term=${q}&country=FR&media=music&entity=song&limit=15`);
     const h=(d.results||[]).find(x=>x.previewUrl&&same(x.artistName,x.trackName,t));
     if(h)return{src:h.previewUrl,cover:(h.artworkUrl100||"").replace("100x100","300x300"),link:h.trackViewUrl,t}}catch(e){}
@@ -887,17 +887,23 @@ async function altVersion(it,kind){
     try{const d=await jsonp(`https://api.deezer.com/search?q=${encodeURIComponent(a+" "+ti+" "+kw)}&limit=25&output=jsonp`);
       const L=(d.data||[]).filter(x=>x.preview&&VKW[kind].test(x.title+" "+(x.album&&x.album.title||""))&&norm(cleanT(x.title_short||x.title)).includes(T0.slice(0,Math.max(4,Math.min(T0.length,12)))));
       const off=L.find(x=>norm(x.artist.name)===norm(a));const h=off||L[0];
-      if(h)return{...it,src:h.preview,link:h.link,kind,cover:it.cover||(h.album&&h.album.cover_medium)}}catch(e){}
+      if(h)return{...it,id:h.id,src:h.preview,link:h.link,kind,cover:it.cover||(h.album&&h.album.cover_medium)}}catch(e){}
   }
   return null}
+// les extraits Deezer ont un lien valable 15 min : on en redemande un neuf s'il expire bientôt
+const leftOf=u=>{const m=/exp=(\d+)/.exec(u||"");return m?m[1]*1000-Date.now():Infinity};
+async function freshen(it,force){
+  if(!force&&leftOf(it.src)>180e3)return it;
+  if(it.id)for(let i=0;i<2;i++){try{const d=await jsonp(`https://api.deezer.com/track/${it.id}?output=jsonp`);if(d&&d.preview)return{...it,src:d.preview}}catch(e){}}
+  const n=await resolve(it.t);return n?{...it,src:n.src,id:n.id}:null}
 async function nextTrack(){
   const v=G.ver||"orig",tries=v==="orig"?8:30;
   for(let k=0;k<tries&&di<deck.length;k++){let it=deck[di++];
     if(it.lazy){it=await resolve(it.t);if(!it)continue}
     const kind=v==="mix"?(Math.random()<.5?"orig":"instru"):v;
-    if(kind==="orig")return{...it,kind:"orig"};
+    if(kind==="orig"){it=await freshen(it);if(!it)continue;return{...it,kind:"orig"}}
     const alt=await altVersion(it,kind);if(alt)return alt;
-    if(v==="mix")return{...it,kind:"orig"}}
+    if(v==="mix"){it=await freshen(it);if(it)return{...it,kind:"orig"}}}
   return null}
 
 // ---------- clips YouTube (révélation)
@@ -955,10 +961,10 @@ async function artistTracks(name){
         era80=x=>!x.album||!known.has(x.album.id)||keep.has(x.album.id)}catch(e){}}
       for(const x of d.data||[]){if(!x.preview||BAD.test(x.title)||!mine(x)||!era80(x))continue;
         const tit=cleanT(x.title_short||x.title),k=norm(tit);if(!k||seen.has(k))continue;seen.add(k);
-        list.push({src:x.preview,cover:x.album&&x.album.cover_medium,link:x.link,t:[name,tit,era,al]})}}
+        list.push({id:x.id,src:x.preview,cover:x.album&&x.album.cover_medium,link:x.link,t:[name,tit,era,al]})}}
   }catch(e){}
   for(const t of T.filter(t=>t[0]===name))if(!seen.has(norm(t[1]))){seen.add(norm(t[1]));list.push({t,lazy:true})}
-  cache[name]={at:Date.now(),list};return list}
+  if(list.length)cache[name]={at:Date.now(),list};return list}
 
 const launch=()=>{if(isHost)startGame();else if(bossMe){$("bStart").disabled=true;hostSend({t:"start"})}};
 $("bStart").onclick=launch;$("bAgain").onclick=launch;
@@ -1122,6 +1128,15 @@ let cStart=0,cEnd=0,raf=0,cdT=0,deadline=0,mine={a:0,t:0},lastRound=null,myPick=
 try{const v=parseFloat(localStorage.getItem("btrapVol"));if(v>=0&&v<=1){au.volume=v;$("vol").value=v}}catch(e){}
 $("vol").oninput=()=>{au.volume=+$("vol").value;try{localStorage.setItem("btrapVol",$("vol").value)}catch(e){}};
 function stopAudio(){cancelAnimationFrame(raf);au.pause();$("vin").classList.remove("spin")}
+// un extrait ne se charge pas : l'hôte redemande un lien, et passe au son suivant si ça ne marche toujours pas
+let watchT=0;
+async function noSound(){
+  if(!isHost||gphase!=="play"||!cur||!lastRound)return;const n=round,c=cur;clearTimeout(watchT);
+  if(!c.retry){c.retry=1;const f=await freshen(c,true);if(round!==n||phase!=="play")return;
+    if(f){c.src=lastRound.src=f.src;$("stat").textContent="Écoute bien…";au.src=f.src;au.load();playClip(lastRound.start,lastRound.d,true);$("bReplay").disabled=false;
+      watchT=setTimeout(()=>{if(au.readyState<2)noSound()},6000);return}}
+  bc({t:"feed",k:"sys",txt:"Extrait indisponible, on passe au suivant."});endRound()}
+au.addEventListener("error",noSound);
 function playClip(from,len,bar){stopAudio();cStart=from;cEnd=from+len;
   const go=()=>{try{au.currentTime=from}catch(e){}au.play().then(()=>{$("vin").classList.add("spin");tick(bar)}).catch(()=>{$("stat").textContent="Clique sur Réécouter";$("bReplay").disabled=false})};
   if(au._go)au.removeEventListener("loadedmetadata",au._go);au._go=null;
@@ -1201,7 +1216,7 @@ function apply(m){
     $("bReplay").classList.toggle("hide",!m.replay);
     tvPhone=!!m.tv&&!isHost;document.body.classList.toggle("tvphone",tvPhone);
     if(tvPhone){stopAudio();$("stat").textContent="Écoute la télé et réponds ici !"}
-    else{au.src=m.src;au.load();playClip(m.start,m.d,true)}
+    else{au.src=m.src;au.load();playClip(m.start,m.d,true);clearTimeout(watchT);if(isHost)watchT=setTimeout(()=>{if(au.readyState<2)noSound()},6000)}
     setGuess(true);$("bReplay").disabled=false;
     deadline=Date.now()+m.time*1000;clearInterval(cdT);
     cdT=setInterval(()=>{const s=Math.max(0,Math.ceil((deadline-Date.now())/1000));$("tmr").textContent=s+" s";
